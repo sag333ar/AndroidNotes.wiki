@@ -1,5 +1,3 @@
-## AndroidManifest.xml
-
 ### Application tag
 To provide application settings. 
 Few examples are provided below.
