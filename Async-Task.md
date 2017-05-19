@@ -152,7 +152,7 @@ public class WebServiceGet extends AsyncTask<Void, Void, String> {
 }
 ```
 
-Step 3. Interface which is used in above code.
+**Step 3.** Interface which is used in above code.
 
 ```java
 public interface WebServiceGetCompletionHandler {
@@ -160,7 +160,7 @@ public interface WebServiceGetCompletionHandler {
 }
 ```
 
-Step 4. Implement above interface & execute above Async Task.
+**Step 4.** Implement above interface & execute above Async Task.
 
 ```java
 public class MainActivity extends AppCompatActivity implements WebServiceGetCompletionHandler {
