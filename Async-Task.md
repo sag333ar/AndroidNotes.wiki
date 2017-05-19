@@ -1,6 +1,6 @@
 Invoking web-service using Async task.
 
-Step 1. Update `AndroidManifest.xml` file & make sure you've added `INTERNET` uses permission.
+**Step 1.** Update `AndroidManifest.xml` file & make sure you've added `INTERNET` uses permission.
 
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -8,7 +8,7 @@ Step 1. Update `AndroidManifest.xml` file & make sure you've added `INTERNET` us
     <uses-permission android:name="android.permission.INTERNET" />
 ```
 
-Step 2. Create a Custom Async class.
+**Step 2.** Create a Custom Async class.
 
 Please thoroughly review the following code with inline comments.
 
@@ -17,31 +17,36 @@ Please thoroughly review the following code with inline comments.
 // 1. Void = Background Process takes no input = doInBackground(Void... params)
 // 2. Void = On receiving updates from process, we do nothing = onProgressUpdate(Void... values)
 // 3. String = On completing process, it returns String = String doInBackground
-public class GetAPICalls extends AsyncTask<Void, Void, String> {
 
-    // Context is needed to show progressHud.
+public class WebServiceGet extends AsyncTask<Void, Void, String> {
+
+    // Context is needed to show progress dialog.
     Context context;
 
     // On Pre-execute, we'll show progress dialog & on post-execute, we'll hide it.
     ProgressDialog progressDialog;
 
-    // Using callback, we'll send the received string to class which has implemented following interface.
-    GetAPICallBack getAPICallBack;
+    // Using callback, we'll send the received string to class
+    // which has implemented following interface.
+    WebServiceGetCompletionHandler webServiceGetCompletionHandler;
+
+    // A string passed by invoker-class from which we'll generate URL
+    String stringURL;
 
     // Default public Constructor, in which we set context to show progress dialog.
-    public GetAPICalls(Context context) {
+    // we set completionHandler - to execute a call-back method from onPostExecute
+    // we set a string - which will be used in doInBackground to execute Async task.
+    public WebServiceGet(Context context,
+                         WebServiceGetCompletionHandler webServiceGetCompletionHandler,
+                         String stringURL) {
         this.context = context;
+        this.webServiceGetCompletionHandler = webServiceGetCompletionHandler;
+        this.stringURL = stringURL;
     }
 
-    // Setter method to set the interface for call-back.
-    public void setGetAPICallBack(GetAPICallBack getAPICallBack) {
-        this.getAPICallBack = getAPICallBack;
-    }
-
-    // Overriding following method is must.
+    // doInBackground will invoke method below. Overriding following method is must.
     @Override
     protected String doInBackground(Void... params) {
-        // try catch is must as function may throw exception.
         try {
             return this.getStringFromRequest();
         } catch (Exception e) {
@@ -51,16 +56,15 @@ public class GetAPICalls extends AsyncTask<Void, Void, String> {
 
     // A method which will execute get request
     protected String getStringFromRequest() throws Exception {
-
-        // take HttpURLConnection, String & bufferReader variables.
+        // take HttpURLConnection & bufferReader variables.
+        // we're declaring it here so that in finally scope, we can close & disconnect them.
         HttpURLConnection httpURLConnection = null;
         BufferedReader bufferedReader = null;
-        String json = null;
 
-        // Try connecting to URL
+        // Try creating URL, try connecting try reading Buffer etc.
         try {
             // Create URL
-            URL url = new URL("http://www.mocky.io/v2/591eccf7110000ad0007b3e4");
+            URL url = new URL(stringURL);
 
             // open connection
             httpURLConnection = (HttpURLConnection) url.openConnection();
@@ -88,16 +92,13 @@ public class GetAPICalls extends AsyncTask<Void, Void, String> {
             // An instance to iterate through loop.
             String line;
 
-            // iterate till the end of response.
+            // iterate till the end of response & append to buffer
             while((line = bufferedReader.readLine()) != null) {
                 buffer.append(line + "\n");
             }
 
-            // convert buffer to string.
-            json = buffer.toString();
-
-            // return the response received in JSON.
-            return json;
+            // convert buffer to string & return that string.
+            return buffer.toString();
         } catch (Exception e) {
             // re-throw exception.
             throw e;
@@ -132,8 +133,8 @@ public class GetAPICalls extends AsyncTask<Void, Void, String> {
         progressDialog.hide();
 
         // invoke the callback if set.
-        if (this.getAPICallBack != null) {
-            this.getAPICallBack.stringReceived(s);
+        if (this.webServiceGetCompletionHandler  != null) {
+            this.webServiceGetCompletionHandler.completionHandler(s);
         }
     }
 
@@ -154,15 +155,15 @@ public class GetAPICalls extends AsyncTask<Void, Void, String> {
 Step 3. Interface which is used in above code.
 
 ```java
-public interface GetAPICallBack {
-    void stringReceived(String message);
+public interface WebServiceGetCompletionHandler {
+    void completionHandler(String message);
 }
 ```
 
 Step 4. Implement above interface & execute above Async Task.
 
 ```java
-public class MainActivity extends AppCompatActivity implements GetAPICallBack {
+public class MainActivity extends AppCompatActivity implements WebServiceGetCompletionHandler {
     public static final String extraMsg = "extraMsg";
 
     @Override
@@ -182,7 +183,7 @@ public class MainActivity extends AppCompatActivity implements GetAPICallBack {
 
     // following method will be invoked when async task is complete.
     @Override
-    public void stringReceived(String message) {
+    public void completionHandler(String message) {
         Intent intent = new Intent(this, SecondActivity.class);
         intent.putExtra(MainActivity.extraMsg, message);
         startActivity(intent);
