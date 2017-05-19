@@ -13,6 +13,33 @@ intent.putExtra("MessageName", "Data To Pass");
 startActivity(intent);
 ```
 
+#### Getting Extra message from previous Activity.
+
+```java
+public class SecondActivity extends AppCompatActivity {
+
+    TextView textView;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_second);
+
+        // set the textView
+        this.textView = (TextView) findViewById(R.id.SecondTextView);
+
+        // Get Intent
+        Intent intent = getIntent();
+
+        // Get Extra message which was passed by previous Activity
+        String string = intent.getStringExtra(MainActivity.extraMsg);
+
+        // Set that as a text on a textView
+        this.textView.setText(string + getResources().getString(R.string.app_name));
+    }
+}
+```
+
 #### Supporting Localization
 Settings for Values. For example, if we wish to support Hindi language, values folder name would be `values-b+hi`.
 Make sure you add `-b+` between `values` and language code `hi`.
